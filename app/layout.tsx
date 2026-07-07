@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import BottomNav from "@/components/layout/BottomNav";
 import "./globals.css";
 
 const inter = Inter({
@@ -50,7 +51,13 @@ export default function RootLayout({
       <head>
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
       </head>
-      <body>{children}</body>
+      <body>
+        {/* pb-16 on mobile gives space above the fixed bottom nav */}
+        <div className="pb-16 md:pb-0">
+          {children}
+        </div>
+        <BottomNav />
+      </body>
     </html>
   );
 }

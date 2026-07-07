@@ -9,7 +9,6 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Ethiopian flag colors as brand palette
         ethiopia: {
           green: "#009A44",
           yellow: "#FCDD09",
@@ -17,10 +16,10 @@ const config: Config = {
           blue: "#0F47AF",
         },
         brand: {
-          primary: "#0F47AF",   // deep blue – trust / education
-          secondary: "#009A44", // green  – growth
-          accent: "#FCDD09",    // yellow – energy
-          danger: "#EF3340",    // red
+          primary: "#0F47AF",
+          secondary: "#009A44",
+          accent: "#FCDD09",
+          danger: "#EF3340",
         },
       },
       fontFamily: {
@@ -29,6 +28,9 @@ const config: Config = {
       backgroundImage: {
         "hero-gradient":
           "linear-gradient(135deg, #0F47AF 0%, #1a5cc8 50%, #009A44 100%)",
+      },
+      padding: {
+        safe: "env(safe-area-inset-bottom, 0px)",
       },
     },
   },
