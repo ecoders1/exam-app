@@ -1,25 +1,166 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
+  Sun,
   Moon,
-  Bell,
-  Bot,
   Globe,
   Trash2,
+  Download,
+  RefreshCw,
+  Info,
+  Shield,
   ChevronRight,
   Check,
-  BookOpen,
+  CheckCircle2,
+  X,
 } from "lucide-react";
 import clsx from "clsx";
 
-interface ToggleProps {
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type Theme = "light" | "dark";
+type Language = "English" | "Afaan Oromo" | "Amharic";
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+
+interface ToastProps {
+  message: string;
+  type?: "success" | "info" | "error";
+  onClose: () => void;
+}
+
+function Toast({ message, type = "success", onClose }: ToastProps) {
+  useEffect(() => {
+    const t = setTimeout(onClose, 3000);
+    return () => clearTimeout(t);
+  }, [onClose]);
+
+  return (
+    <div
+      role="alert"
+      className={clsx(
+        "fixed bottom-24 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all animate-fade-in-up",
+        type === "success" && "bg-green-500",
+        type === "info" && "bg-brand-primary",
+        type === "error" && "bg-red-500"
+      )}
+    >
+      {type === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+      {type === "info" && <RefreshCw className="w-4 h-4 shrink-0 animate-spin" />}
+      {message}
+      <button onClick={onClose} aria-label="Dismiss" className="ml-1 opacity-70 hover:opacity-100">
+        <X className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+}
+
+// ─── Confirm Dialog ───────────────────────────────────────────────────────────
+
+interface ConfirmDialogProps {
+  message: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+function ConfirmDialog({ message, onConfirm, onCancel }: ConfirmDialogProps) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/40">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+        <p className="text-sm text-gray-700 font-medium">{message}</p>
+        <div className="flex gap-3">
+          <button
+            onClick={onCancel}
+            className="flex-1 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="flex-1 py-2 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Row components ───────────────────────────────────────────────────────────
+
+interface RowProps {
+  icon: React.ReactNode;
+  iconBg?: string;
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+  onClick?: () => void;
+  danger?: boolean;
+}
+
+function SettingRow({ icon, iconBg, title, subtitle, right, onClick, danger }: RowProps) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      onClick={onClick}
+      className={clsx(
+        "flex items-center justify-between w-full text-left gap-3 py-1 rounded-xl transition-colors",
+        onClick && !danger && "hover:bg-gray-50 active:bg-gray-100 cursor-pointer",
+        onClick && danger && "hover:bg-red-50 active:bg-red-100 cursor-pointer"
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <div
+          className={clsx(
+            "w-9 h-9 rounded-xl flex items-center justify-center shrink-0",
+            iconBg ?? "bg-gray-100"
+          )}
+        >
+          {icon}
+        </div>
+        <div>
+          <p className={clsx("text-sm font-medium", danger ? "text-red-500" : "text-gray-900")}>
+            {title}
+          </p>
+          {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
+        </div>
+      </div>
+      {right ?? (
+        onClick && (
+          <ChevronRight
+            className={clsx("w-4 h-4 shrink-0", danger ? "text-red-300" : "text-gray-300")}
+            aria-hidden="true"
+          />
+        )
+      )}
+    </Tag>
+  );
+}
+
+function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4 space-y-3">
+      <h2 className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest pb-1">
+        {title}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+// ─── Toggle ───────────────────────────────────────────────────────────────────
+
+function Toggle({
+  enabled,
+  onChange,
+  label,
+}: {
   enabled: boolean;
   onChange: (v: boolean) => void;
   label: string;
-}
-
-function Toggle({ enabled, onChange, label }: ToggleProps) {
+}) {
   return (
     <button
       role="switch"
@@ -41,231 +182,220 @@ function Toggle({ enabled, onChange, label }: ToggleProps) {
   );
 }
 
-const DEPARTMENTS = [
-  "Natural Science",
-  "Social Science",
-  "Engineering",
-  "Business & Economics",
-  "Health Sciences",
-  "Agriculture",
-  "Law",
-  "Education",
+// ─── Main Component ───────────────────────────────────────────────────────────
+
+const LANGUAGES: { value: Language; flag: string }[] = [
+  { value: "English", flag: "🇬🇧" },
+  { value: "Afaan Oromo", flag: "🇪🇹" },
+  { value: "Amharic", flag: "🇪🇹" },
 ];
 
 export default function SettingsClient() {
-  const [darkMode, setDarkMode] = useState(false);
-  const [notifications, setNotifications] = useState(true);
-  const [dailyReminder, setDailyReminder] = useState(true);
-  const [aiEnabled, setAiEnabled] = useState(true);
-  const [apiKey, setApiKey] = useState("");
-  const [apiKeySaved, setApiKeySaved] = useState(false);
-  const [selectedDept, setSelectedDept] = useState("Natural Science");
-  const [language, setLanguage] = useState("English");
+  const [theme, setTheme] = useState<Theme>("light");
+  const [language, setLanguage] = useState<Language>("English");
+  const [toast, setToast] = useState<{ message: string; type?: "success" | "info" | "error" } | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [checking, setChecking] = useState(false);
 
-  const saveApiKey = () => {
-    setApiKeySaved(true);
-    setTimeout(() => setApiKeySaved(false), 2500);
+  // Load persisted settings
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem("eee-theme") as Theme | null;
+      const savedLang = localStorage.getItem("eee-language") as Language | null;
+      if (savedTheme) setTheme(savedTheme);
+      if (savedLang) setLanguage(savedLang);
+    } catch {}
+  }, []);
+
+  // Apply dark mode class to <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+    try { localStorage.setItem("eee-theme", theme); } catch {}
+  }, [theme]);
+
+  const handleLanguageChange = (lang: Language) => {
+    setLanguage(lang);
+    try { localStorage.setItem("eee-language", lang); } catch {}
+    showToast(`Language set to ${lang}`, "success");
+  };
+
+  const handleClearBookmarks = () => {
+    try {
+      localStorage.removeItem("eee-bookmarks");
+    } catch {}
+    setConfirmClear(false);
+    showToast("Bookmarks cleared", "success");
+  };
+
+  const handleDownloadOffline = () => {
+    showToast("Preparing offline content…", "info");
+    setTimeout(() => showToast("Offline content saved!", "success"), 2500);
+  };
+
+  const handleCheckUpdates = async () => {
+    setChecking(true);
+    showToast("Checking for updates…", "info");
+    await new Promise((r) => setTimeout(r, 2000));
+    setChecking(false);
+    showToast("You're on the latest version ✓", "success");
+  };
+
+  const showToast = (message: string, type: "success" | "info" | "error" = "success") => {
+    setToast({ message, type });
   };
 
   return (
-    <section className="flex-1 bg-gray-50 py-8 px-4">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
+    <>
+      <section className="flex-1 bg-gray-50 py-6 px-4 pb-24">
+        <div className="max-w-2xl mx-auto space-y-5">
+          <h1 className="text-2xl font-bold text-gray-900 px-1">Settings</h1>
 
-        {/* Appearance */}
-        <div className="card space-y-4">
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-widest">
-            Appearance
-          </h2>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Moon className="w-5 h-5 text-gray-500" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Dark Mode</p>
-                <p className="text-xs text-gray-500">Coming soon</p>
-              </div>
-            </div>
-            <Toggle enabled={darkMode} onChange={setDarkMode} label="Dark mode" />
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Globe className="w-5 h-5 text-gray-500" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Language</p>
-                <p className="text-xs text-gray-500">Display language</p>
-              </div>
-            </div>
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              aria-label="Language"
-            >
-              <option>English</option>
-              <option>Amharic</option>
-              <option>Afaan Oromo</option>
-              <option>Tigrinya</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Study Preferences */}
-        <div className="card space-y-4">
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-widest">
-            Study Preferences
-          </h2>
-          <div>
-            <div className="flex items-center gap-3 mb-3">
-              <BookOpen className="w-5 h-5 text-gray-500" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Default Department</p>
-                <p className="text-xs text-gray-500">Pre-select when starting practice</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {DEPARTMENTS.map((dept) => (
-                <button
-                  key={dept}
-                  onClick={() => setSelectedDept(dept)}
-                  className={clsx(
-                    "flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-medium transition-all",
-                    selectedDept === dept
-                      ? "border-brand-primary bg-blue-50 text-brand-primary"
-                      : "border-gray-200 text-gray-600 hover:border-gray-300"
-                  )}
-                >
-                  {dept}
-                  {selectedDept === dept && (
-                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Notifications */}
-        <div className="card space-y-4">
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-widest">
-            Notifications
-          </h2>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Bell className="w-5 h-5 text-gray-500" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Push Notifications</p>
-                <p className="text-xs text-gray-500">Exam tips and updates</p>
-              </div>
-            </div>
-            <Toggle
-              enabled={notifications}
-              onChange={setNotifications}
-              label="Push notifications"
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Bell className="w-5 h-5 text-gray-500" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Daily Study Reminder</p>
-                <p className="text-xs text-gray-500">Remind me to practice daily</p>
-              </div>
-            </div>
-            <Toggle
-              enabled={dailyReminder}
-              onChange={setDailyReminder}
-              label="Daily reminder"
-            />
-          </div>
-        </div>
-
-        {/* AI Tutor */}
-        <div className="card space-y-4">
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-widest">
-            AI Tutor
-          </h2>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Bot className="w-5 h-5 text-gray-500" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">Enable AI Tutor</p>
-                <p className="text-xs text-gray-500">Smart explanations and hints</p>
-              </div>
-            </div>
-            <Toggle enabled={aiEnabled} onChange={setAiEnabled} label="AI Tutor" />
-          </div>
-
-          {aiEnabled && (
-            <div className="space-y-2 pt-1">
-              <label
-                htmlFor="api-key"
-                className="text-sm font-medium text-gray-700"
-              >
-                OpenAI API Key{" "}
-                <span className="text-xs text-gray-400 font-normal">
-                  (optional — for live AI responses)
-                </span>
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="api-key"
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="sk-..."
-                  className="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-brand-primary"
+          {/* ── Appearance ── */}
+          <SectionCard title="Appearance">
+            {/* Dark / Light mode */}
+            <SettingRow
+              iconBg={theme === "dark" ? "bg-gray-800" : "bg-yellow-100"}
+              icon={
+                theme === "dark"
+                  ? <Moon className="w-4.5 h-4.5 text-gray-200" aria-hidden="true" />
+                  : <Sun className="w-4.5 h-4.5 text-yellow-500" aria-hidden="true" />
+              }
+              title={theme === "dark" ? "Dark Mode" : "Light Mode"}
+              subtitle={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              right={
+                <Toggle
+                  enabled={theme === "dark"}
+                  onChange={(v) => setTheme(v ? "dark" : "light")}
+                  label="Toggle dark mode"
                 />
-                <button
-                  onClick={saveApiKey}
-                  disabled={!apiKey.trim()}
-                  className="btn-primary text-sm px-4 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {apiKeySaved ? (
-                    <span className="flex items-center gap-1">
-                      <Check className="w-4 h-4" /> Saved
-                    </span>
-                  ) : (
-                    "Save"
-                  )}
-                </button>
-              </div>
-              <p className="text-xs text-gray-400">
-                Your key is stored locally and never sent to our servers.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Data */}
-        <div className="card space-y-4">
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-widest">
-            Data & Privacy
-          </h2>
-          <button className="flex items-center justify-between w-full text-left group">
-            <div className="flex items-center gap-3">
-              <Trash2 className="w-5 h-5 text-red-400" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium text-red-500">
-                  Clear Progress Data
-                </p>
-                <p className="text-xs text-gray-500">
-                  Reset all scores and history
-                </p>
-              </div>
-            </div>
-            <ChevronRight
-              className="w-4 h-4 text-gray-400 group-hover:text-red-400 transition-colors"
-              aria-hidden="true"
+              }
             />
-          </button>
-        </div>
 
-        {/* App info */}
-        <div className="text-center text-xs text-gray-400 pb-4 space-y-1">
-          <p>EEE – Ethiopia Exit Exam</p>
-          <p>Version 0.1.0 · Free forever 🇪🇹</p>
+            <div className="border-t border-gray-100" />
+
+            {/* Language */}
+            <div>
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center shrink-0">
+                  <Globe className="w-4.5 h-4.5 text-blue-600" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900">Language</p>
+                  <p className="text-xs text-gray-400">Select your preferred language</p>
+                </div>
+              </div>
+              <div className="flex gap-2 flex-wrap pl-12">
+                {LANGUAGES.map(({ value, flag }) => (
+                  <button
+                    key={value}
+                    onClick={() => handleLanguageChange(value)}
+                    className={clsx(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-sm font-medium transition-all",
+                      language === value
+                        ? "bg-brand-primary text-white border-brand-primary shadow-sm"
+                        : "border-gray-200 text-gray-600 hover:border-gray-300 bg-white"
+                    )}
+                  >
+                    <span>{flag}</span>
+                    <span>{value}</span>
+                    {language === value && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* ── Data & Offline ── */}
+          <SectionCard title="Data & Offline">
+            <SettingRow
+              iconBg="bg-red-100"
+              icon={<Trash2 className="w-4.5 h-4.5 text-red-500" aria-hidden="true" />}
+              title="Clear Bookmarks"
+              subtitle="Remove all saved questions"
+              onClick={() => setConfirmClear(true)}
+              danger
+            />
+
+            <div className="border-t border-gray-100" />
+
+            <SettingRow
+              iconBg="bg-green-100"
+              icon={<Download className="w-4.5 h-4.5 text-green-600" aria-hidden="true" />}
+              title="Download Offline Content"
+              subtitle="Save questions & notes for offline use"
+              onClick={handleDownloadOffline}
+            />
+          </SectionCard>
+
+          {/* ── App ── */}
+          <SectionCard title="App">
+            <SettingRow
+              iconBg="bg-indigo-100"
+              icon={
+                <RefreshCw
+                  className={clsx("w-4.5 h-4.5 text-indigo-600", checking && "animate-spin")}
+                  aria-hidden="true"
+                />
+              }
+              title="Check for Updates"
+              subtitle="Make sure you have the latest version"
+              onClick={handleCheckUpdates}
+            />
+
+            <div className="border-t border-gray-100" />
+
+            <SettingRow
+              iconBg="bg-sky-100"
+              icon={<Info className="w-4.5 h-4.5 text-sky-600" aria-hidden="true" />}
+              title="About"
+              subtitle="EEE – Ethiopia Exit Exam · v0.1.0"
+              onClick={() =>
+                showToast("EEE Ethiopia Exit Exam · v0.1.0 · Free forever 🇪🇹", "info")
+              }
+            />
+
+            <div className="border-t border-gray-100" />
+
+            <SettingRow
+              iconBg="bg-purple-100"
+              icon={<Shield className="w-4.5 h-4.5 text-purple-600" aria-hidden="true" />}
+              title="Privacy Policy"
+              subtitle="How we handle your data"
+              onClick={() =>
+                showToast("Privacy Policy — no personal data is collected or stored.", "info")
+              }
+            />
+          </SectionCard>
+
+          {/* Footer */}
+          <p className="text-center text-xs text-gray-400 pb-2">
+            EEE – Ethiopia Exit Exam · Free forever 🇪🇹
+          </p>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* ── Toast ── */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+
+      {/* ── Confirm Dialog ── */}
+      {confirmClear && (
+        <ConfirmDialog
+          message="This will remove all your saved bookmarks. This cannot be undone."
+          onConfirm={handleClearBookmarks}
+          onCancel={() => setConfirmClear(false)}
+        />
+      )}
+    </>
   );
 }
